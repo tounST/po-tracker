@@ -42,6 +42,8 @@ with open(os.path.join(out, 'restore.sql'), 'w', encoding='utf-8') as f:
         assert '$bk$' not in body
         identity = ' overriding system value' if t == 'client_errors' else ''
         f.write(f'insert into public.{t}{identity} select * from jsonb_populate_recordset(null::public.{t}, $bk${body}$bk$::jsonb) on conflict do nothing;\n')
+    # restored ids must not be handed out again by the identity counter
+    f.write("select setval(pg_get_serial_sequence('public.client_errors','id'), greatest((select coalesce(max(id),0) from public.client_errors), nextval(pg_get_serial_sequence('public.client_errors','id'))));\n")
     f.write('commit;\n')
 print(f"backup from {doc['created_at']}:")
 for t, n in doc['counts'].items():
