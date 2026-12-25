@@ -113,11 +113,12 @@ async function open(browser, file, { live = false, seed = SEED, status = null, a
     return { ...r, text };
   };
   {
-    const st = { ok: true, last_backup_utc: ago(5), file: 'daily/x.age', tables: 9, counts: { po_list: 15, stock_items: 73 } };
+    const st = { ok: true, last_backup_utc: ago(5), file: 'daily/x.age', tables: 9, key_id: 'abcd1234', counts: { po_list: 15, stock_items: 73 } };
     const { ctx, p, text } = await card({ status: st });
     ok(/✅\s*สำรองล่าสุด .* 9 ตาราง · 88 แถว/.test(text), `fresh backup shown as OK (${JSON.stringify(text)})`);
     ok(/ไม่มีข้อผิดพลาดบนหน้าจอผู้ใช้/.test(text), 'no errors → says so');
     ok(/ถ้ากุญแจหาย/.test(text), 'reminds that the key must not be lost');
+    ok(/เลขกุญแจ abcd1234/.test(text), 'shows which key opens the backup');
     ok(await p.locator('#health-card a[href$="/issues"]').count() === 1 && await p.locator('#health-card a[href$="/tree/backup"]').count() === 1, 'links to alerts and backup files');
     await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(200);
     const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);

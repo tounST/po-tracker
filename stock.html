@@ -4163,7 +4163,7 @@ async function renderHealthCard() {
   } catch (e) {
     row('❔', 'ตรวจข้อผิดพลาดไม่ได้ตอนนี้');
   }
-  row('🔑', 'กุญแจเปิดไฟล์สำรองอยู่กับเจ้าของ (<code>po-tracker-backup-key.txt</code>${st && st.key_id ? ` · เลขกุญแจ <strong>${escapeHtml(st.key_id)}</strong>` : ''}) — <strong>ถ้ากุญแจหาย จะเปิดไฟล์สำรองไม่ได้อีกเลย</strong>');
+  row('🔑', `กุญแจเปิดไฟล์สำรองอยู่กับเจ้าของ (<code>po-tracker-backup-key.txt</code>${st && st.key_id ? ` · เลขกุญแจ <strong>${escapeHtml(st.key_id)}</strong>` : ''}) — <strong>ถ้ากุญแจหาย จะเปิดไฟล์สำรองไม่ได้อีกเลย</strong>`);
   rows.push(`<div class="hc-links">
     <a class="row-btn" href="${REPO_URL}/issues" target="_blank" rel="noopener">🔔 รายการแจ้งเตือน</a>
     <a class="row-btn" href="${REPO_URL}/tree/backup" target="_blank" rel="noopener">🗂️ ไฟล์สำรอง</a>
