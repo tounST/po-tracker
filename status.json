@@ -1,0 +1,19 @@
+{
+ "ok": true,
+ "last_backup_utc": "2026-12-25T23:12:55Z",
+ "file": "daily/2026-12/backup-2026-12-26.json.gz.age",
+ "size_bytes": 50273,
+ "tables": 9,
+ "key_id": "yseg75lu",
+ "counts": {
+  "po_list": 9,
+  "po_items": 50,
+  "config": 58,
+  "users": 10,
+  "role_permissions": 107,
+  "activity_log": 741,
+  "stock_items": 84,
+  "stock_movements": 80,
+  "client_errors": 0
+ }
+}
