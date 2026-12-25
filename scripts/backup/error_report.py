@@ -3,8 +3,9 @@
 
 Every page reports uncaught errors and console.error() to the client_errors
 table. Opening an issue is what makes GitHub email the owner. The issue holds
-page + message + count only — no stack, user agent or time detail — because
-issues in a public repo are public. Also prunes rows older than 60 days.
+page + kind + count only. Never the message: issues in a public repo are public,
+a database error can quote a customer or PO number, and anyone with the anon key
+can write a row. The messages stay in the client_errors table. Also prunes rows older than 60 days.
 """
 import json, os, sys, urllib.request
 from collections import Counter
@@ -33,27 +34,20 @@ except Exception as e:                       # pruning is housekeeping, not wort
     print(f'prune skipped: {e}')
 
 print(f'client errors in the last window: {len(rows)}')
-summary = {'errors_24h': len(rows), 'checked_utc': now.strftime('%Y-%m-%dT%H:%M:%SZ')}
-if os.environ.get('STATUS_FILE') and os.path.exists(os.environ['STATUS_FILE']):
-    with open(os.environ['STATUS_FILE'], encoding='utf-8') as f:
-        st = json.load(f)
-    st.update(summary)
-    with open(os.environ['STATUS_FILE'], 'w', encoding='utf-8') as f:
-        json.dump(st, f, ensure_ascii=False, indent=1)
 if not rows:
     sys.exit(0)
 
-groups = Counter((r['page'], r['message'][:200]) for r in rows)
+KNOWN = {'stock', 'erp', 'po-mobile', 'po-desktop'}
+KINDS = {'error': 'โค้ดพัง', 'rejection': 'คำสั่งไม่สำเร็จ', 'console': 'ระบบบันทึกข้อผิดพลาด'}
+groups = Counter((r['page'].removesuffix('.html') if r['page'].removesuffix('.html') in KNOWN else 'อื่น ๆ', KINDS[r['kind']]) for r in rows)
 th_months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
 local = now + timedelta(hours=7)
 label = f'{local.day} {th_months[local.month - 1]} {local.year + 543}'
 lines = ['ระบบเจอข้อผิดพลาดบนหน้าจอของผู้ใช้ใน 24 ชั่วโมงที่ผ่านมา', '',
-         '| หน้า | ข้อความ | ครั้ง |', '|---|---|---|']
-for (page, msg), n in groups.most_common(30):
-    lines.append(f"| {page} | {msg.replace('|', '/').replace(chr(10), ' ')} | {n} |")
-if len(groups) > 30:
-    lines.append(f'| … | อีก {len(groups) - 30} แบบ | |')
-lines += ['', 'รายละเอียดเต็ม (เวลา · เครื่อง · stack) อยู่ในตาราง `client_errors` ใน Supabase',
+         '| หน้า | แบบ | ครั้ง |', '|---|---|---|']
+for (page, kind), n in groups.most_common():
+    lines.append(f'| {page} | {kind} | {n} |')
+lines += ['', 'ข้อความเต็มไม่แสดงที่นี่ เพราะหน้านี้เป็นสาธารณะ — อยู่ในตาราง `client_errors` ใน Supabase',
           'ส่งลิงก์ issue นี้ให้ Claude ดูได้เลย — ถ้าเป็นเรื่องเดียวกับที่แก้ไปแล้ว ปิด issue ได้']
 
 repo, token = os.environ.get('GITHUB_REPOSITORY'), os.environ.get('GITHUB_TOKEN')

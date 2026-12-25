@@ -4158,12 +4158,12 @@ async function renderHealthCard() {
     const since = new Date(Date.now() - 24 * 3600000).toISOString();   // a timestamp, not a calendar date — UTC is right here
     const { count, error } = await sb.from('client_errors').select('id', { count: 'exact', head: true }).gte('created_at', since);
     if (error) throw error;
-    if (count) row('🚨', `<strong>มีข้อผิดพลาดบนหน้าจอผู้ใช้ ${count} ครั้ง</strong> ใน 24 ชม. — คืนนี้ระบบจะเปิดแจ้งเตือนพร้อมรายละเอียด`, true);
+    if (count) row('🚨', `<strong>มีข้อผิดพลาดบนหน้าจอผู้ใช้ ${count} ครั้ง</strong> ใน 24 ชม. — คืนนี้ระบบจะส่งแจ้งเตือน`, true);
     else row('✅', 'ไม่มีข้อผิดพลาดบนหน้าจอผู้ใช้ใน 24 ชม.');
   } catch (e) {
     row('❔', 'ตรวจข้อผิดพลาดไม่ได้ตอนนี้');
   }
-  row('🔑', 'กุญแจเปิดไฟล์สำรองอยู่กับเจ้าของ (<code>po-tracker-backup-key.txt</code>) — <strong>ถ้ากุญแจหาย จะเปิดไฟล์สำรองไม่ได้อีกเลย</strong>');
+  row('🔑', 'กุญแจเปิดไฟล์สำรองอยู่กับเจ้าของ (<code>po-tracker-backup-key.txt</code>${st && st.key_id ? ` · เลขกุญแจ <strong>${escapeHtml(st.key_id)}</strong>` : ''}) — <strong>ถ้ากุญแจหาย จะเปิดไฟล์สำรองไม่ได้อีกเลย</strong>');
   rows.push(`<div class="hc-links">
     <a class="row-btn" href="${REPO_URL}/issues" target="_blank" rel="noopener">🔔 รายการแจ้งเตือน</a>
     <a class="row-btn" href="${REPO_URL}/tree/backup" target="_blank" rel="noopener">🗂️ ไฟล์สำรอง</a>

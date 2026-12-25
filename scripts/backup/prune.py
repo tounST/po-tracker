@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 root = sys.argv[1] if len(sys.argv) > 1 else '.'
 keep_from = date.today() - timedelta(days=60)
-pat = re.compile(r'backup-(\d{4})-(\d{2})-(\d{2})\.json\.gz\.age$')
+pat = re.compile(r'backup-(\d{4})-(\d{2})-(\d{2})(?:-\d{6})?\.json\.gz\.age$')
 by_month = {}
 for d, _, files in os.walk(os.path.join(root, 'daily')):
     for f in files:

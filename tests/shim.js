@@ -11,10 +11,13 @@
   function query(table) {
     const filters = [];
     let op = 'select', payload = null, single = false, maybe = false, wantCount = false, head = false,
-        orderBy = [], lim = null, rng = null;
+        orderBy = [], lim = null, rng = null, cols = null;
     const f = fn => { filters.push(fn); return api; };
     const api = {
-      select(_c, o) { if (o && o.count) wantCount = true; if (o && o.head) head = true; return api; },
+      select(c, o) {
+        if (op === 'select' && c && c.trim() !== '*') cols = c.split(',').map(x => x.trim()).filter(Boolean);
+        if (o && o.count) wantCount = true; if (o && o.head) head = true; return api;
+      },
       eq: (k, v) => f(r => String(r[k]) === String(v)),
       neq: (k, v) => f(r => String(r[k]) !== String(v)),
       in: (k, vs) => f(r => vs.map(String).includes(String(r[k]))),
@@ -48,6 +51,14 @@
       if (rng) m = m.slice(rng[0], rng[1] + 1);
       if (lim != null) m = m.slice(0, lim);
       if (head) return { data: null, count, error: null };
+      // Like the real API: a copy, holding only the columns asked for — so a
+      // page that "forgets" a column cannot see it, and a row read before an
+      // update is not silently changed by that update.
+      m = m.map(r => {
+        const c = JSON.parse(JSON.stringify(r));
+        if (!cols) return c;
+        const o = {}; cols.forEach(k => { if (k in c) o[k] = c[k]; }); return o;
+      });
       if (single) return m.length ? { data: m[0], error: null }
         : { data: null, error: maybe ? null : { message: 'no rows', code: 'PGRST116' } };
       return { data: m, count: wantCount ? count : null, error: null };

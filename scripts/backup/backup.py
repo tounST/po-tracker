@@ -18,6 +18,7 @@ import gzip, json, os, subprocess, sys, time, urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
 
 # table -> PostgREST order clause. A stable order is what makes paging safe.
+# A NEW TABLE MUST BE ADDED HERE (and to open_backup.py) or it is not backed up.
 TABLES = {
     'po_list': 'id', 'po_items': 'id', 'config': 'id', 'users': 'id',
     'role_permissions': 'role,permission_key', 'activity_log': 'id',
@@ -96,12 +97,34 @@ def main():
     rel = f'daily/{day[:7]}/backup-{day}.json.gz.age'
     dest = os.path.join(out_dir, rel)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if os.path.exists(dest):       # a second run the same day never replaces the first
+        rel = rel.replace('.json.gz.age', (now + timedelta(hours=7)).strftime('-%H%M%S.json.gz.age'))
+        dest = os.path.join(out_dir, rel)
     # Plaintext only ever exists in this process's memory and age's stdin.
     subprocess.run(['age', '--encrypt', '-R', recipient_file, '-o', dest], input=packed, check=True)
 
+    # A table that suddenly shrank is the sign of a wrong delete. The older
+    # backups still hold the rows; the point is to hear about it the next day.
+    status_path, shrunk = os.path.join(out_dir, 'status.json'), []
+    if os.path.exists(status_path):
+        with open(status_path, encoding='utf-8') as f:
+            before = json.load(f).get('counts', {})
+        for t, n in before.items():
+            lost = n - counts.get(t, 0)
+            if t != 'client_errors' and lost > 0 and (counts.get(t, 0) == 0 or (lost >= 5 and lost >= n * 0.2)):
+                shrunk.append(f'{t}: {n} -> {counts.get(t, 0)}')
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+            f.write('shrunk=' + ' | '.join(shrunk) + '\n')
+    for s in shrunk:
+        print(f'::warning::table shrank — {s}', flush=True)
+
+    # Tail of the PUBLIC key: tells toun which key file opens this backup.
+    with open(recipient_file, encoding='utf-8') as f:
+        key_id = f.read().strip()[-8:]
     status = {'ok': True, 'last_backup_utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'file': rel,
-              'size_bytes': os.path.getsize(dest), 'tables': len(counts), 'counts': counts}
-    with open(os.path.join(out_dir, 'status.json'), 'w', encoding='utf-8') as f:
+              'size_bytes': os.path.getsize(dest), 'tables': len(counts), 'key_id': key_id, 'counts': counts}
+    with open(status_path, 'w', encoding='utf-8') as f:
         json.dump(status, f, ensure_ascii=False, indent=1)
     print(f'saved {rel} ({status["size_bytes"]:,} bytes, {sum(counts.values()):,} rows)', flush=True)
     return 0
