@@ -1,8 +1,8 @@
 {
  "ok": true,
- "last_backup_utc": "2026-12-29T23:56:07Z",
- "file": "daily/2026-12/backup-2026-12-30.json.gz.age",
- "size_bytes": 50273,
+ "last_backup_utc": "2026-12-31T00:03:59Z",
+ "file": "daily/2026-12/backup-2026-12-31.json.gz.age",
+ "size_bytes": 50271,
  "tables": 9,
  "key_id": "yseg75lu",
  "counts": {
